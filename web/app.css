@@ -168,3 +168,39 @@ body:not(.collapsed) #shade{display:block;position:fixed;inset:0;z-index:5;backg
 @media(max-width:540px){
   #space.home #model,#space.reading #model{max-width:calc(100% - 100px)}
 }
+
+/* History organization */
+.history-tabs{display:flex;padding:3px;margin:0 4px 9px;background:var(--hover);border-radius:10px}
+.history-tabs button{flex:1;font-size:12px;gap:6px;padding:5px 3px;color:var(--sub);border-radius:7px}
+.history-tabs svg,.path-heading svg{width:15px;height:15px}
+.history-tabs [aria-pressed=true]{background:var(--bg);color:var(--blue);box-shadow:0 1px 3px #1112;font-weight:600}
+.path-heading{width:100%;padding:8px 6px;gap:6px;font-size:13px;text-align:left}
+.path-heading svg:first-child{color:var(--dim);width:13px}
+.path-heading[aria-expanded=true] svg:first-child{transform:rotate(90deg)}
+.path-heading svg:nth-child(2){color:var(--blue)}
+.path-heading span{min-width:0;flex:1}
+.path-heading strong,.path-heading small{display:block;overflow:hidden;text-overflow:ellipsis}
+.path-heading small{color:var(--dim);font-size:11px}
+.path-rows{margin-left:12px;border-left:1px solid var(--line);padding-left:3px}
+.path-rows .item{height:36px;gap:7px;padding:7px}
+
+/* Use a native range for keyboard, touch and pointer input. */
+#controls{container-type:inline-size}
+.effort{display:flex;align-items:center;gap:9px;flex:none;font-size:12px;margin:0 10px 0 4px;white-space:nowrap}
+#effort-value{color:var(--blue);background:var(--tint);padding:3px 7px;border-radius:6px;font-weight:600;text-align:center;min-width:42px}
+#effort{--fill:0%;appearance:none;cursor:pointer;margin:0;padding:0;width:108px;height:30px;border-radius:6px;touch-action:pan-y;background:linear-gradient(to right,var(--blue) var(--fill),var(--hover) var(--fill)) center / 100% 5px no-repeat}
+#effort::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border:2px solid var(--bg);border-radius:50%;background:var(--blue);box-shadow:0 0 0 1px var(--blue),0 1px 4px #12245a45}
+#effort::-moz-range-thumb{width:12px;height:12px;border:2px solid var(--bg);border-radius:50%;background:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+#effort:disabled{cursor:default;opacity:.6}
+#commands,#compact{flex-shrink:0}
+@container (max-width:730px){
+  .toolbar button:not(#model) span{display:none}
+  #effort{width:90px}
+}
+@container (max-width:580px){
+  .toolbar{flex-wrap:wrap}
+  .effort{order:-1;width:100%;margin:0 0 4px;padding:0 5px}
+  #effort{flex:1;min-width:40px;max-width:none}
+  .effort-label{font-size:12px}
+  #space .toolbar #model{max-width:calc(100% - 138px)}
+}

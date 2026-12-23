@@ -25,6 +25,36 @@ class DeskTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 server.arguments('codex','--flag',prompt,None)
 
+    def test_effort(self):
+        uid='00000000-0000-0000-0000-000000000000'
+        with patch.object(server,'command',return_value=['cli']):
+            for agent,flags,command in [
+                ('codex',['-c','model_reasoning_effort="high"'],'/model --reasoning=high'),
+                ('grok',['--reasoning-effort','high'],'/effort high'),
+                ('claude',['--effort','high'],'/effort high')
+            ]:
+                resume='resume' if agent=='codex' else '--resume'
+                args,_=server.arguments(agent,'model','hello',uid,'high')
+                self.assertEqual(args,['cli','--model','model',*flags,resume,uid,'--','hello'])
+                self.assertEqual(server.effort_command(agent,'high'),command)
+                with self.assertRaises(ValueError):
+                    server.arguments(agent,'','',None,'high --extra')
+                with self.assertRaises(ValueError):
+                    server.effort_command(agent,'high\n/clear')
+            with self.assertRaises(ValueError):
+                server.effort_command('claude','none')
+
+    def test_model_effort_options(self):
+        codex={'models':[dict(slug='a',supported_reasoning_levels=[
+            dict(effort='high'),dict(effort='low'),dict(effort='invalid')])]}
+        grok={'models':{'b':dict(info={'reasoning_effort_options':['medium','max']},api_key='unrelated')}}
+        with patch.object(history,'read',side_effect=[codex,grok]):
+            options=history.model_options()
+        self.assertNotIn('unrelated',json.dumps(options))
+        self.assertEqual(options['efforts']['codex']['a'],('low','high'))
+        self.assertEqual(options['efforts']['grok']['b'],('medium','max'))
+        self.assertEqual(options['efforts']['claude'][''][-1],'max')
+
     def test_screen(self):
         s=Screen(10,3)
         s.feed('abc\r\n你好\x1b[')

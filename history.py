@@ -30,11 +30,36 @@ def rows(file, limit=None):
             except ValueError:
                 pass
 
-def models():
+EFFORT_ORDER = ('none','minimal','low','medium','high','xhigh','max')
+COMMON = ('low','medium','high','xhigh')
+DEFAULT_EFFORTS = dict(codex=COMMON,grok=COMMON,claude=COMMON+('max',))
+
+def effort_levels(agent, info):
+    if not isinstance(info,dict):
+        return DEFAULT_EFFORTS[agent]
+    options = (info.get('supported_reasoning_levels') or info.get('reasoning_effort_options')
+               or info.get('supported_reasoning_efforts') or [])
+    if not isinstance(options,list):
+        return DEFAULT_EFFORTS[agent]
+    values = [v.get('effort') or v.get('id') if isinstance(v,dict) else v for v in options]
+    levels = DEFAULT_EFFORTS[agent] if agent=='claude' else EFFORT_ORDER
+    return tuple(level for level in levels if level in values) or DEFAULT_EFFORTS[agent]
+
+def model_options():
+    # Only expose IDs and recognized effort levels, never the whole cache.
     codex = read(CODEX/'models_cache.json').get('models',[])
     grok = read(GROK/'models_cache.json').get('models',{})
-    return dict(codex=[m['slug'] for m in codex if isinstance(m,dict) and 'slug' in m and m.get('visibility')!='hide'],
-                grok=list(grok) if isinstance(grok,dict) else [],claude=['sonnet','opus','haiku'])
+    efforts = {agent:{'':levels} for agent,levels in DEFAULT_EFFORTS.items()}
+    for m in codex:
+        if isinstance(m,dict) and m.get('slug') and m.get('visibility')!='hide':
+            efforts['codex'][m['slug']] = effort_levels('codex',m)
+    if isinstance(grok,dict):
+        for name,m in grok.items():
+            info = m.get('info',m) if isinstance(m,dict) else {}
+            efforts['grok'][name] = effort_levels('grok',info)
+    models = {agent:[k for k in mapping if k] for agent,mapping in efforts.items()}
+    models['claude'] = ['sonnet','opus','haiku']
+    return dict(models=models,efforts=efforts)
 
 def content(value):
     if isinstance(value,str):

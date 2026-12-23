@@ -63,13 +63,51 @@ function row(a){
   const status=a.code===null?'<b class="live" title="'+t('运行中')+'"></b>':'<small>'+(a.code===undefined?date(a.time):t('已结束'))+'</small>'
   return '<button data-do="open" data-v="'+esc(a.id)+'" title="'+esc(taskTitle(a)+'\n'+a.cwd)+'" class="item '+(a.id===current?.id?'selected':'')+'">'+logo(a.agent)+'<span>'+esc(taskTitle(a))+'</span>'+status+'</button>'
 }
+let historyView=localStorage.historyView==='path'?'path':'recent'
+const foldedPaths=new Set()
+
+function groupHistory(records){
+  // Records arrive newest first, so each folder and its rows retain recency order.
+  const groups=new Map()
+  for(const entry of records){
+    const raw=entry.cwd||''
+    const windows=/^(?:[a-z]:[\\/]|\\\\|\/\/)/i.test(raw)
+    const dir=windows?raw.replaceAll('/','\\'):raw
+    const path=dir.replace(windows?/\\+$/:/\/+$/,'')||dir
+    const id=windows?path.toLowerCase():path
+    if(!groups.has(id))groups.set(id,{path:dir,items:[]})
+    groups.get(id).items.push(entry)
+  }
+  return groups
+}
+
+function renderHistory(records){
+  const tabs=['recent','path'].map((v,i)=>
+    '<button data-do="historyView" data-v="'+v+'" aria-pressed="'+(historyView===v)+'">'+
+    icon(i?'folder':'clock-3')+t(i?'文件路径':'最近')+'</button>').join('')
+  let html='<div class="history-tabs" role="group" aria-label="'+t('历史对话')+'">'+tabs+'</div>'
+  if(!records.length)return html+badge(t('暂无历史对话'))
+  if(historyView==='recent')return html+records.map(row).join('')
+  for(const [id,{path,items}] of groupHistory(records)){
+    const open=!foldedPaths.has(id)
+    const dir=path||t('未知路径')
+    const name=dir.split(/[\\/]/).filter(Boolean).at(-1)||dir
+    html+='<button class="path-heading" data-do="fold" data-v="'+esc(id)+'" aria-expanded="'+open+
+      '" title="'+esc(dir)+'">'+icon('chevron-right')+icon(open?'folder-open':'folder')+
+      '<span><strong>'+esc(name)+'</strong><small dir="auto">'+esc(dir)+'</small></span>'+
+      '<small>'+items.length+'</small></button>'
+    if(open)html+='<div class="path-rows">'+items.map(row).join('')+'</div>'
+  }
+  return html
+}
+
 function sidebar(){
   const active=data.tasks.filter(a=>a.code===null), done=data.tasks.filter(a=>a.code!==null)
   const hist=data.history.filter(a=>(!filter||a.agent===filter)&&!active.some(b=>b.uid===a.uid))
   const section=(title,items)=>items.length?'<div class="group">'+title+'</div>'+items.map(row).join(''):''
   const html=section(t('运行中')+' · '+active.length,active)+section(t('已结束'),done)+
     '<div class="group">'+t('历史对话')+btn('filter',(names[filter]||'')+icon('list-filter'))+'</div>'+
-    (hist.length?hist.map(row).join(''):badge(t('暂无历史对话')))
+    renderHistory(hist)
   if(seen!==html){$('#lists').innerHTML=html;seen=html}
   $('#lists [data-do=filter]').title=t('筛选工具')
 }
@@ -84,6 +122,56 @@ async function sync(force=false){
     sidebar()
   }catch(e){connection(false);if(force)throw e}
 }
+const effortInput=$('#effort')
+const effortNames={'':'默认',none:'关闭推理',minimal:'极低',low:'低',medium:'中',high:'高',xhigh:'超高',max:'最高'}
+const resumeEfforts=new Map()
+let effortSteps=['']
+function effortKey(){
+  return 'effort:'+agentOf()+':'+model
+}
+function previewEffort(){
+  const value=effortSteps[Number(effortInput.value)]||''
+  const label=t(effortNames[value])
+  $('#effort-value').textContent=label
+  effortInput.setAttribute('aria-valuetext',label)
+  const min=Number(effortInput.min), span=Number(effortInput.max)-min
+  effortInput.style.setProperty('--fill',(span?100*(Number(effortInput.value)-min)/span:0)+'%')
+  $('#effort-control').title=t('推理强度')+' · '+label+'  Alt + E'+(live()?'\n'+t('请求的档位，以终端反馈为准'):'')
+  return value
+}
+function renderEffort(){
+  const options=data.efforts?.[agentOf()]||{}
+  const activeModel=model||current?.model||''
+  const levels=Object.hasOwn(options,activeModel)?options[activeModel]:options['']
+  effortSteps=['',...(levels||[])]
+  const selected=mode==='home'?localStorage[effortKey()]:
+    mode==='reading'?resumeEfforts.get(key()):current.effort
+  const index=Math.max(0,effortSteps.indexOf(selected))
+  // The default position omits the startup override. Never send a made-up reset command.
+  effortInput.min=live()&&index?1:0
+  effortInput.max=effortSteps.length-1
+  effortInput.disabled=effortInput.min===effortInput.max || (busy && !live())
+  effortInput.value=index
+  previewEffort()
+}
+effortInput.onfocus=()=>menu.hidden=true
+effortInput.oninput=previewEffort
+effortInput.onchange=()=>attempt(async()=>{
+  const value=previewEffort()
+  if(mode==='home')localStorage[effortKey()]=value
+  else if(mode==='reading')resumeEfforts.set(key(),value)
+  else if(live()&&value){
+    const task=current
+    try{
+      await send('effort',value)
+      task.effort=value
+      if(current===task)toast(t('已发送推理强度指令')+' · '+t(effortNames[value]))
+    }finally{
+      if(current===task && effortSteps[Number(effortInput.value)]===value)renderEffort()
+    }
+  }
+})
+
 function paint(){
   space.className=mode+(mode==='running'&&!live()?' ended':'')
   const dir=workspace()||''
@@ -92,6 +180,7 @@ function paint(){
   $('#agents').innerHTML=Object.entries(names).map(([k,n])=>btn('agent',logo(k)+n,agent===k?'active':'',k)).join('')
   const modelName=mode==='running'?t('切换模型'):model||(mode==='reading'&&current.model)||t('默认模型')
   $('#model').innerHTML=icon('cpu')+'<span>'+esc(modelName)+'</span>'+icon('chevron-down')
+  renderEffort()
   input.rows=mode==='home'?2:1
   input.placeholder=mode==='home'?t('描述你的任务，或输入 / 使用指令'):mode==='reading'?t('继续对话，或点击上方恢复终端'):t('发送到终端，输入 / 使用指令')
   $('#send').title=mode==='reading'?t('恢复并发送')+'  Enter':t('发送')+'  Enter'
@@ -173,16 +262,16 @@ async function start(text=''){
   if(busy)return
   if(!data.agents[agentOf()])return unavailable(agentOf())
   const g=generation
-  busy=true;$('#send').disabled=true
+  busy=true;$('#send').disabled=true;effortInput.disabled=true
   try{
-    const t=await api('start',{agent:agentOf(),model,cwd:workspace(),text,history:mode==='reading'?key():null})
+    const t=await api('start',{agent:agentOf(),model,effort:previewEffort(),cwd:workspace(),text,history:mode==='reading'?key():null})
     if(g===generation){
       if(text)input.value=''
       data.tasks.unshift(t)
       enter(t)
     }
     await sync()
-  }finally{busy=false;$('#send').disabled=false}
+  }finally{busy=false;$('#send').disabled=false;renderEffort()}
 }
 let queue=Promise.resolve()
 function send(op,text){
@@ -202,7 +291,7 @@ async function submit(){
   try{
     await send('send',text)
     if(g===generation){input.value='';fitInput();input.focus()}
-  }finally{busy=false}
+  }finally{busy=false;if(!live())renderEffort()}
 }
 
 function models(){
@@ -264,7 +353,7 @@ function settings(){
 }
 function shortcuts(){return [
   ['new',t('新建任务'),'Alt N'],['search',t('搜索对话'),'Ctrl K'],['model',t('切换模型'),'Alt M'],['compact',t('压缩上下文（终端内）'),'Alt C'],
-  ['commands',t('快捷指令'),'Alt /'],['terminal',t('打开、恢复或聚焦终端'),'Alt T'],['folder',t('工作目录'),'Alt O'],['focus',t('聚焦输入框'),'Alt I'],
+  ['effort',t('推理强度'),'Alt E'],['commands',t('快捷指令'),'Alt /'],['terminal',t('打开、恢复或聚焦终端'),'Alt T'],['folder',t('工作目录'),'Alt O'],['focus',t('聚焦输入框'),'Alt I'],
   ['sidebar',t('切换侧栏'),'Alt B'],['shortcuts',t('查看快捷键'),'Alt K'],['',t('发送 / 换行'),'Enter / Shift Enter'],['',t('切换工具（新任务）'),'Alt 1 / 2 / 3']
 ]}
 function theme(dark){
@@ -328,6 +417,18 @@ async function action(id,v,el){
     case 'kill':modal.close();await api('stop',{id:key()});break
     case 'dismiss':await api('dismiss',{id:key()});enter();await sync(true);break
     case 'copy':await navigator.clipboard.writeText(messages[Number(v)].text);toast(t('已复制'));break
+    case 'effort':effortInput.focus();break
+    case 'historyView':
+      historyView=localStorage.historyView=v
+      sidebar()
+      $('#lists [aria-pressed="true"]').focus({preventScroll:true})
+      break
+    case 'fold':
+      if(foldedPaths.has(v))foldedPaths.delete(v)
+      else foldedPaths.add(v)
+      sidebar()
+      Array.from(document.querySelectorAll('.path-heading')).find(b=>b.dataset.v===v)?.focus({preventScroll:true})
+      break
     case 'filter':
       pop(el,[['',t('全部工具')],...Object.entries(names)].map(([k,n])=>btn('filterBy',(k?logo(k):icon('layers'))+n+(filter===k?'<div class="spacer"></div>'+icon('check'):''),'',k)).join(''));break
     case 'filterBy':filter=v;sidebar();break

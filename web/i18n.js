@@ -3,6 +3,21 @@ const languages={'zh-CN':'简体中文','zh-TW':'繁體中文',en:'English',fr:'
 let locale=Object.hasOwn(languages,localStorage.language)?localStorage.language:'zh-CN'
 // Chinese source text, followed by English, French, Japanese and Traditional Chinese.
 const translations={
+  '推理强度':["Reasoning","Raisonnement","推論強度","推理強度"],
+  '默认':["Default","Défaut","既定","預設"],
+  '关闭推理':["Off","Désactivé","オフ","關閉"],
+  '极低':["Minimal","Minime","最小","極低"],
+  '低':["Low","Faible","低","低"],
+  '中':["Medium","Moyen","中","中"],
+  '高':["High","Élevé","高","高"],
+  '超高':["Extra high","Très élevé","非常に高い","超高"],
+  '最高':["Max","Max.","最大","最高"],
+  '无效的推理强度':["Invalid reasoning effort","Niveau de raisonnement invalide","推論強度が無効です","無效的推理強度"],
+  '请求的档位，以终端反馈为准':["Requested level. Check the terminal for confirmation.","Niveau demandé. Vérifiez la réponse du terminal.","設定の反映は端末の応答で確認してください。","請求的等級，以終端機回應為準"],
+  '已发送推理强度指令':["Effort command sent","Commande de raisonnement envoyée","推論強度の変更を送信しました","已傳送推理強度指令"],
+  '最近':["Recent","Récent","最近","最近"],
+  '文件路径':["File path","Dossier","パス","檔案路徑"],
+  '未知路径':["Unknown folder","Dossier inconnu","不明なフォルダー","未知路徑"],
   '语言':["Language","Langue","言語","語言"],
   '设置':["Settings","Paramètres","設定","設定"],
   '新建任务':["New task","Nouvelle tâche","新しいタスク","新增任務"],

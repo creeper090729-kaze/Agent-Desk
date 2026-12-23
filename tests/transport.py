@@ -17,7 +17,9 @@ home = pathlib.Path(tmp.name)
 history.CODEX = home/'codex'
 history.CLAUDE = home/'claude'
 history.GROK = home/'grok'
-history.models = lambda: dict(codex=['test-model'],grok=['test-grok'],claude=['sonnet'])
+history.model_options = lambda: dict(
+    models=dict(codex=['test-model'],grok=['test-grok'],claude=['sonnet']),
+    efforts={k:{'':levels} for k,levels in history.DEFAULT_EFFORTS.items()})
 for a in ['codex','grok','claude']:
     uid = str(uuid.uuid4())
     if a == 'codex':

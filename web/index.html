@@ -44,6 +44,11 @@
           <button data-do="commands" id="commands" title="快捷指令  Alt + /"><i data-icon="square-terminal"></i><span>指令</span></button>
           <button id="compact" data-do="compact" title="压缩上下文  Alt + C"><i data-icon="minimize-2"></i><span>压缩</span></button>
           <div class="spacer"></div>
+          <label class="effort" id="effort-control">
+            <span class="effort-label">推理强度</span>
+            <input id="effort" type="range" min="0" max="0" step="1" value="0" aria-label="推理强度">
+            <output for="effort" id="effort-value"></output>
+          </label>
           <button id="send" class="primary" data-do="send" title="发送  Enter" data-icon="arrow-up"></button>
         </div>
       </div>

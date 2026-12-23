@@ -14,6 +14,24 @@
 
 打开左下角「设置」中的「语言」，可选简体中文（默认）、繁體中文、English、Français 或日本語。切换立即生效，当前浏览器会记住选择。界面、快捷键说明和新插入的提示模板会随语言切换。草稿、历史对话、CLI 原生菜单与终端输出保留原文。
 
+## 推理强度
+
+在输入框下方拖动「推理强度」滑块，也可以按 `Alt + E` 后用方向键调整。拖动时预览档位，松开时提交一次。
+
+- **新任务**按工具和模型分别记住选择。「默认」表示启动时沿用 CLI 设置。恢复历史对话时可单独选择，不会覆盖新任务的偏好。
+- **运行中的终端**会收到一条指令。请在 CLI 等待普通对话输入时调整。当前标签显示上次请求的档位，是否生效请查看终端。手动在 CLI 里更换模型或调整强度后，滑块不会自动读取新设置。
+- 优先采用本机模型缓存列出的可识别档位。缓存缺失时提供常用档位，部分模型或旧版 CLI 可能拒绝某些档位。Claude Code 的会话内命令可能改变 CLI 自身的偏好。
+
+| 工具 | 启动或恢复时选择高强度 | 运行时选择高强度 |
+| --- | --- | --- |
+| [Codex](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/tui/src/chatwidget/model_command.rs) | `-c model_reasoning_effort="high"` | `/model --reasoning=high` |
+| [Grok Build](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-pager/src/slash/commands/effort.rs) | `--reasoning-effort high` | `/effort high` |
+| [Claude Code](https://code.claude.com/docs/en/cli-reference) | `--effort high` | `/effort high` |
+
+## 历史对话
+
+侧栏的「最近」按最后更新时间倒序排列。「文件路径」按会话启动时的工作目录分组，点击目录可以展开或折叠，悬停可查看完整路径。目录按组内最近活动排序。两种视图均支持工具筛选，浏览器会记住视图选择。切换视图不会移动或改写历史文件。
+
 ## 使用
 
 - 侧栏可切换运行中的任务、按工具筛选历史。搜索支持标题、工具名和目录。打开历史后可以阅读、复制回复，点击「恢复终端」或输入消息继续。原目录移动后可先更改工作目录。成功恢复取决于 CLI 是否仍支持该记录与项目路径。
@@ -30,6 +48,7 @@
 | 工作目录 | Alt + O |
 | 打开、恢复或聚焦终端 | Alt + T |
 | 选择模型 | Alt + M |
+| 聚焦推理强度滑块 | Alt + E |
 | 压缩上下文 | Alt + C |
 | 快捷指令 | Alt + / |
 | 聚焦输入框 | Alt + I |

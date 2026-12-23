@@ -66,7 +66,16 @@ def directory(value):
         raise ValueError('工作目录不存在，请选择有效的绝对路径')
     return path.resolve()
 
-def arguments(agent, model, prompt, uid):
+def check_effort(agent, effort):
+    allowed = history.DEFAULT_EFFORTS[agent] if agent == 'claude' else history.EFFORT_ORDER
+    if effort not in allowed:
+        raise ValueError('无效的推理强度')
+
+def effort_command(agent, effort):
+    check_effort(agent,effort)
+    return ('/model --reasoning=' if agent=='codex' else '/effort ')+effort
+
+def arguments(agent, model, prompt, uid, effort=''):
     args = list(command(agent))
     if not args:
         raise ValueError('请安装 CLI 并登录，然后重启 Agent Desk。已有对话仍可查看。')
@@ -74,6 +83,12 @@ def arguments(agent, model, prompt, uid):
         if not re.fullmatch(r'[\w][\w.\-:/\[\]]{0,127}',model):
             raise ValueError('模型 ID 无效')
         args += ['--model',model]
+    if effort != '':
+        check_effort(agent,effort)
+        if agent=='codex':
+            args += ['-c',f'model_reasoning_effort="{effort}"']
+        else:
+            args += ['--reasoning-effort' if agent=='grok' else '--effort',effort]
     if uid:
         args += ['resume' if agent=='codex' else '--resume',uid]
     elif agent != 'codex':
@@ -91,9 +106,10 @@ class Task:
         if len(prompt)>24000 or '\0' in prompt:
             raise ValueError('启动文本无效或太长，请先打开终端再分段发送')
         model = p.get('model','')
-        args,uid = arguments(agent,model,prompt,record and record['uid'])
+        effort = p.get('effort','')
+        args,uid = arguments(agent,model,prompt,record and record['uid'],effort)
         title = record['title'] if record else ' '.join(prompt.split())[:100] or NAMES[agent]+' 终端'
-        self.info = dict(id=uuid.uuid4().hex,agent=agent,cwd=cwd,uid=uid,title=title,
+        self.info = dict(id=uuid.uuid4().hex,agent=agent,cwd=cwd,uid=uid,title=title,effort=effort,
                          model=model or (record and record['model']) or '',time=int(time.time()),code=None)
         self.lock = threading.RLock()
         self.input_lock = threading.Lock()
@@ -143,8 +159,8 @@ class Task:
                     self.terminal.change(*size)
                     self.screen.resize(*size)
                     self.version += 1
-        elif op in ('key','send'):
-            text = p['text']
+        elif op in ('key','send','effort'):
+            text = effort_command(self.info['agent'],p['text']) if op=='effort' else p['text']
             with self.input_lock:
                 if op=='key':
                     self.terminal.write(text.encode())
@@ -157,6 +173,9 @@ class Task:
                     self.terminal.write(text.encode())
                     time.sleep(.12)
                     self.terminal.write(b'\r')
+                    if op=='effort':
+                        # Last requested value, not a claim that the CLI accepted it.
+                        self.info['effort'] = p['text']
         else:
             raise ValueError('未知操作')
         return {}
@@ -170,7 +189,7 @@ def handle(op,p):
     with lock:
         if op=='state':
             refresh(p.get('refresh'))
-            return dict(agents={k:bool(command(k)) for k in NAMES},models=history.models(),
+            return dict(agents={k:bool(command(k)) for k in NAMES},**history.model_options(),
                         cwd=str(ROOT),tasks=[dict(t.info) for t in reversed(tasks.values())],
                         history=[{k:v for k,v in a.items() if k!='file'} for a in
                             sorted(index.values(),key=lambda e:-e['time'])])
