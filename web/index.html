@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="desk" content="__TOKEN__"><title>Agent Desk</title>
+<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div id="shade"></div>
+<aside>
+  <div class="brand"><img src="/mark.svg" width="30" alt="">Agent Desk<button data-do="sidebar" title="收起侧栏" data-icon="panel-left"></button></div>
+  <button class="new" data-do="new"><i data-icon="plus"></i>新建任务<kbd>Alt N</kbd></button>
+  <button class="search" data-do="search"><i data-icon="search"></i>搜索对话<kbd>Ctrl K</kbd></button>
+  <div id="lists"></div>
+  <div class="sidefoot"><button data-do="settings"><i data-icon="settings"></i>设置</button><button data-do="theme" title="切换主题" id="theme"></button></div>
+</aside>
+<main>
+  <header><button data-do="sidebar" title="展开侧栏" data-icon="panel-left" id="expand"></button>
+    <button id="folder" data-do="folder"></button>
+    <div class="spacer"></div>
+    <span id="connection">连接中</span>
+    <div class="divider"></div>
+    <button data-do="shortcuts" title="快捷键  Alt + K" data-icon="keyboard"></button>
+  </header>
+  <section id="space" class="home">
+    <div id="intro"><img width="166" src="/desk.svg" alt=""><h1>今天想做点什么？</h1><div id="agents"></div></div>
+    <div id="taskbar"></div>
+    <div id="conversation"></div>
+    <div id="viewport"><div id="terminal" tabindex="0" role="textbox" aria-label="交互终端" spellcheck="false"></div></div>
+    <div id="remote">
+      <button data-do="key" data-v="up" title="上一项" data-icon="arrow-up"></button>
+      <button data-do="key" data-v="down" title="下一项" data-icon="arrow-up"></button>
+      <button data-do="key" data-v="enter" title="确认"><i data-icon="corner-down-left"></i>确认</button>
+      <button data-do="key" data-v="esc" title="返回">Esc</button>
+      <div class="divider"></div>
+      <button data-do="interrupt" title="发送 Ctrl + C">中断</button>
+    </div>
+    <div id="controls">
+      <div id="composer">
+        <textarea id="input" rows="2" placeholder="描述你的任务，或输入 / 使用指令" aria-label="任务内容"></textarea>
+        <div class="toolbar">
+          <button data-do="model" id="model" title="切换模型  Alt + M"></button>
+          <div class="divider"></div>
+          <button data-do="commands" id="commands" title="快捷指令  Alt + /"><i data-icon="square-terminal"></i><span>指令</span></button>
+          <button id="compact" data-do="compact" title="压缩上下文  Alt + C"><i data-icon="minimize-2"></i><span>压缩</span></button>
+          <div class="spacer"></div>
+          <button id="send" class="primary" data-do="send" title="发送  Enter" data-icon="arrow-up"></button>
+        </div>
+      </div>
+      <div id="actions">
+        <button data-do="terminal" title="直接启动交互式终端  Alt + T"><i data-icon="terminal"></i>打开终端</button>
+        <button data-do="review"><i data-icon="scan-search"></i>审查代码</button>
+        <button data-do="fix"><i data-icon="bug"></i>修复问题</button>
+        <button data-do="explain"><i data-icon="book-open"></i>了解项目</button>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="menu" hidden></div>
+<dialog><div class="modalHead"><strong></strong><button data-do="close" data-icon="x" aria-label="关闭"></button></div><div id="modalBody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="/i18n.js"></script>
+<script src="/app.js"></script>
+</body></html>
